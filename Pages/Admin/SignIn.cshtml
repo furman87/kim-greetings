@@ -1,0 +1,27 @@
+@page "/admin/sign-in"
+@model Kim.Pages.Admin.SignInModel
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Admin sign-in · A video for Kim</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true">
+</head>
+<body>
+    <main class="admin-login card">
+        <h1>Admin sign-in</h1>
+        <p>Enter your password to view the submitted videos.</p>
+        <form method="post" asp-page="/Admin/SignIn">
+            <label for="admin-password">Password</label>
+            <input id="admin-password" name="Password" type="password" autocomplete="current-password" required>
+            @if (Model.SignInFailed)
+            {
+                <p class="error" role="alert">That password didn’t match. Try again.</p>
+            }
+            <button type="submit">Sign in</button>
+        </form>
+    </main>
+</body>
+</html>

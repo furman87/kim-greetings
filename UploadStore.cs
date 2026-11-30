@@ -5,10 +5,22 @@ using Microsoft.Data.Sqlite;
 
 namespace Kim;
 
+public sealed record VideoSubmission(
+    string Id, string SenderName, string ReceivedAtUtc, string OriginalFilename, string StoredFilename, long SizeBytes)
+{
+    public DateTimeOffset ReceivedAt => DateTimeOffset.Parse(ReceivedAtUtc, CultureInfo.InvariantCulture);
+}
+
 public sealed class UploadStore(string dataDirectory)
 {
     public const long FileLimit = 250L * 1024 * 1024;
     public const long RequestLimit = 256L * 1024 * 1024;
+
+    private const string SelectSubmissions = """
+        SELECT id AS Id, sender_name AS SenderName, received_at_utc AS ReceivedAtUtc,
+               original_filename AS OriginalFilename, stored_filename AS StoredFilename, size_bytes AS SizeBytes
+        FROM uploads
+        """;
 
     private readonly string _uploadDirectory = Path.Combine(dataDirectory, "uploads");
     private readonly string _connectionString = new SqliteConnectionStringBuilder
@@ -31,6 +43,33 @@ public sealed class UploadStore(string dataDirectory)
                 size_bytes INTEGER NOT NULL
             );
             """);
+    }
+
+    public async Task<IReadOnlyList<VideoSubmission>> ListAsync(CancellationToken cancellationToken)
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        var submissions = await connection.QueryAsync<VideoSubmission>(new CommandDefinition(
+            SelectSubmissions + " ORDER BY received_at_utc DESC, id DESC", cancellationToken: cancellationToken));
+        return submissions.AsList();
+    }
+
+    public async Task<VideoSubmission?> FindAsync(Guid id, CancellationToken cancellationToken)
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        return await connection.QuerySingleOrDefaultAsync<VideoSubmission>(new CommandDefinition(
+            SelectSubmissions + " WHERE id = @Id", new { Id = id.ToString("N") }, cancellationToken: cancellationToken));
+    }
+
+    public string? FindVideoFile(VideoSubmission submission)
+    {
+        var name = submission.StoredFilename;
+        if (string.IsNullOrEmpty(name) || name != Path.GetFileName(name))
+        {
+            return null;
+        }
+
+        var path = Path.Combine(_uploadDirectory, name);
+        return File.Exists(path) ? path : null;
     }
 
     public static async Task<bool> IsSupportedVideoAsync(IFormFile video, string extension, CancellationToken cancellationToken)

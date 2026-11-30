@@ -1,0 +1,92 @@
+@page "/admin"
+@using System.Globalization
+@model Kim.Pages.Admin.IndexModel
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Video submissions · A video for Kim</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true">
+    <script src="~/js/admin.js" asp-append-version="true" defer></script>
+</head>
+<body>
+    <main class="admin">
+        <header class="admin-header">
+            <div>
+                <h1>Video submissions</h1>
+                <p>@Model.Submissions.Count @(Model.Submissions.Count == 1 ? "video" : "videos") received</p>
+            </div>
+            <form method="post" asp-page="/Admin/Index" asp-page-handler="SignOut">
+                <button type="submit" class="secondary-action">Sign out</button>
+            </form>
+        </header>
+
+        @if (Model.Preview is { } preview)
+        {
+            <section id="preview" class="card player" aria-labelledby="preview-title">
+                <header class="player-header">
+                    <h2 id="preview-title">Video from @preview.SenderName</h2>
+                    <a asp-page="/Admin/Index" class="secondary-action">Close preview</a>
+                </header>
+                @if (Model.PreviewAvailable)
+                {
+                    <video controls playsinline preload="metadata"
+                           aria-label="Video from @preview.SenderName"
+                           src="@Url.Page("/Admin/Index", "Video", new { id = preview.Id })"></video>
+                    <p>If the clip doesn’t play in your browser, you can download it.</p>
+                    <a asp-page="/Admin/Index" asp-page-handler="Video" asp-route-id="@preview.Id"
+                       asp-route-download="true" class="secondary-action">Download video</a>
+                }
+                else
+                {
+                    <p>The file for this submission is missing.</p>
+                }
+            </section>
+        }
+
+        @if (Model.Submissions.Count == 0)
+        {
+            <section class="card empty">
+                <h2>No videos yet</h2>
+                <p>New greetings will appear here as friends upload them.</p>
+            </section>
+        }
+        else
+        {
+            <ul class="submissions" aria-label="Submitted videos">
+                @foreach (var submission in Model.Submissions)
+                {
+                    var received = submission.ReceivedAt.UtcDateTime;
+                    <li class="submission">
+                        <div class="clip-identity">
+                            <h2>@submission.SenderName</h2>
+                            <p>@submission.OriginalFilename</p>
+                        </div>
+                        <dl>
+                            <div>
+                                <dt>Uploaded</dt>
+                                <dd><time datetime="@received.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture)" data-local-time
+                                          title="@received.ToString("MMM d, yyyy, h:mm:ss tt 'UTC'", CultureInfo.InvariantCulture)">
+                                    @received.ToString("MMM d, yyyy, h:mm tt 'UTC'", CultureInfo.InvariantCulture)
+                                </time></dd>
+                            </div>
+                            <div>
+                                <dt>Size</dt>
+                                <dd title="@submission.SizeBytes.ToString("N0") bytes">@Kim.Pages.Admin.IndexModel.FormatSize(submission.SizeBytes)</dd>
+                            </div>
+                        </dl>
+                        <div class="clip-actions">
+                            <a asp-page="/Admin/Index" asp-route-watch="@submission.Id" asp-fragment="preview"
+                               aria-label="Watch video from @submission.SenderName" class="secondary-action">Watch</a>
+                            <a asp-page="/Admin/Index" asp-page-handler="Video" asp-route-id="@submission.Id" asp-route-download="true"
+                               aria-label="Download video from @submission.SenderName" class="secondary-action">Download</a>
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+    </main>
+</body>
+</html>

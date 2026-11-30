@@ -1,0 +1,99 @@
+.admin,
+.admin-login {
+    width: min(68rem, calc(100% - 2rem));
+    margin: clamp(2rem, 7vw, 5rem) auto 3rem;
+}
+
+.admin-login { max-width: 29rem; }
+.admin-login > p, .admin-header p { margin-top: .7rem; color: var(--muted); }
+.admin-login input { padding: .66rem .8rem; }
+
+.admin h1, .admin-login h1 {
+    font-size: clamp(2.4rem, 6vw, 4.2rem);
+    letter-spacing: -.055em;
+}
+
+.admin-header,
+.player-header {
+    display: flex;
+    align-items: start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.admin-header { margin-bottom: 1.6rem; }
+.admin-header form { margin: 0; }
+
+.secondary-action {
+    display: inline-flex;
+    width: auto;
+    min-height: 2.65rem;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: .5rem .82rem;
+    border: 1px solid var(--line);
+    border-radius: .55rem;
+    background: var(--paper);
+    color: var(--accent);
+    font: inherit;
+    font-size: .88rem;
+    font-weight: 650;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.secondary-action:hover { background: #f2e4db; }
+.empty { margin-top: 1rem; }
+.player { margin-bottom: 1.4rem; }
+.player h2 { overflow-wrap: anywhere; }
+.player video {
+    display: block;
+    width: 100%;
+    max-height: 60vh;
+    margin-top: 1rem;
+    background: #231c19;
+    border-radius: .55rem;
+}
+
+.player p { margin-top: .8rem; color: var(--muted); }
+.player > .secondary-action { margin-top: .65rem; }
+
+.submissions {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: .9rem;
+}
+
+.submission {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) auto;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem clamp(1rem, 3vw, 1.5rem);
+}
+
+.submission + .submission { border-top: 1px solid var(--line); }
+.clip-identity { overflow-wrap: anywhere; }
+.clip-identity h2 { font-size: 1.03rem; }
+.clip-identity p { margin-top: .24rem; font-size: .88rem; color: var(--muted); }
+
+.submission dl {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(4rem, .4fr);
+    gap: .6rem;
+    margin: 0;
+}
+
+.submission dt { font-size: .8rem; color: var(--muted); }
+.submission dd { margin: .18rem 0 0; font-size: .9rem; }
+.clip-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
+
+@media (max-width: 46rem) {
+    .submission { grid-template-columns: minmax(0, 1fr); }
+    .submission dl { grid-template-columns: minmax(0, 1fr) minmax(4rem, .5fr); }
+}

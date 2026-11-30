@@ -2,6 +2,8 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading.RateLimiting;
 using Kim;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http.Features;
 
@@ -9,6 +11,7 @@ var builder = WebApplication.CreateBuilder(args);
 // The invitation code is part of the URL before the browser receives its cookie.
 builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
 var greeting = builder.Configuration.GetSection("Greeting").Get<GreetingSettings>() ?? new();
+var adminCredentials = new AdminCredentials(greeting.AdminPassword);
 var dataDirectory = Path.GetFullPath(greeting.DataDirectory, builder.Environment.ContentRootPath);
 if (Environment.GetEnvironmentVariable("ASPNETCORE_TEMP") is { Length: > 0 } tempDirectory)
 {
@@ -22,9 +25,34 @@ builder.Services.AddDataProtection()
     .PersistKeysToFileSystem(Directory.CreateDirectory(Path.Combine(dataDirectory, "keys")));
 builder.Services.AddRazorPages();
 builder.Services.AddSingleton(greeting);
+builder.Services.AddSingleton(adminCredentials);
 builder.Services.AddSingleton(new UploadStore(dataDirectory));
 builder.Services.AddSingleton(services => new GreetingCopy(
     dataDirectory, greeting.RecipientName, services.GetRequiredService<ILogger<GreetingCopy>>()));
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.LoginPath = "/admin/sign-in";
+        options.Cookie.Name = "kim-admin";
+        options.Cookie.Path = "/admin";
+        options.Cookie.SameSite = SameSiteMode.Strict;
+        options.ExpireTimeSpan = TimeSpan.FromHours(8);
+        options.SlidingExpiration = false;
+        options.Events.OnRedirectToLogin = context =>
+        {
+            context.Response.Redirect("/admin/sign-in");
+            return Task.CompletedTask;
+        };
+        options.Events.OnValidatePrincipal = async context =>
+        {
+            if (!adminCredentials.IsCurrent(context.Principal))
+            {
+                context.RejectPrincipal();
+                await context.HttpContext.SignOutAsync();
+            }
+        };
+    });
+builder.Services.AddAuthorization();
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -36,6 +64,15 @@ builder.Services.AddRateLimiter(options =>
                 QueueLimit = 0
             })
             : RateLimitPartition.GetNoLimiter("read"));
+    options.AddPolicy("admin-sign-in", context =>
+        HttpMethods.IsPost(context.Request.Method)
+            ? RateLimitPartition.GetFixedWindowLimiter("admin-sign-in", _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 8,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            })
+            : RateLimitPartition.GetNoLimiter("sign-in-page"));
 });
 
 var app = builder.Build();
@@ -53,48 +90,67 @@ app.Use(async (context, next) =>
 });
 app.UseStaticFiles();
 
-if (!string.IsNullOrWhiteSpace(greeting.InviteCode))
+const string inviteCookie = "kim-invitation";
+var expectedCode = string.IsNullOrWhiteSpace(greeting.InviteCode)
+    ? null
+    : SHA256.HashData(Encoding.UTF8.GetBytes(greeting.InviteCode));
+app.Use(async (context, next) =>
 {
-    const string inviteCookie = "kim-invitation";
-    var expectedCode = SHA256.HashData(Encoding.UTF8.GetBytes(greeting.InviteCode));
-
-    app.Use(async (context, next) =>
+    if (context.Request.Path.StartsWithSegments("/admin"))
     {
         context.Response.Headers.CacheControl = "no-store";
-        if (context.Request.Path == "/" && HttpMethods.IsGet(context.Request.Method) &&
-            context.Request.Query.TryGetValue("invite", out var invitation) &&
-            MatchesCode(invitation.ToString()))
+        if (!adminCredentials.IsConfigured)
         {
-            context.Response.Cookies.Append(inviteCookie, greeting.InviteCode, new CookieOptions
-            {
-                HttpOnly = true,
-                Secure = context.Request.IsHttps,
-                SameSite = SameSiteMode.Lax,
-                Path = "/"
-            });
-            context.Response.Redirect("/");
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
             return;
         }
 
-        if (MatchesCode(context.Request.Cookies[inviteCookie]))
-        {
-            await next(context);
-            return;
-        }
+        await next(context);
+        return;
+    }
 
-        context.Response.StatusCode = StatusCodes.Status404NotFound;
-        if (!HttpMethods.IsHead(context.Request.Method))
-        {
-            context.Response.ContentType = "text/plain; charset=utf-8";
-            await context.Response.WriteAsync("Open the full invitation link to send a video.");
-        }
-    });
+    if (expectedCode is null)
+    {
+        await next(context);
+        return;
+    }
 
-    bool MatchesCode(string? supplied) => supplied is not null &&
+    context.Response.Headers.CacheControl = "no-store";
+    if (context.Request.Path == "/" && HttpMethods.IsGet(context.Request.Method) &&
+        context.Request.Query.TryGetValue("invite", out var invitation) &&
+        MatchesInvite(invitation.ToString()))
+    {
+        context.Response.Cookies.Append(inviteCookie, greeting.InviteCode!, new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = context.Request.IsHttps,
+            SameSite = SameSiteMode.Lax,
+            Path = "/"
+        });
+        context.Response.Redirect("/");
+        return;
+    }
+
+    if (MatchesInvite(context.Request.Cookies[inviteCookie]))
+    {
+        await next(context);
+        return;
+    }
+
+    context.Response.StatusCode = StatusCodes.Status404NotFound;
+    if (!HttpMethods.IsHead(context.Request.Method))
+    {
+        context.Response.ContentType = "text/plain; charset=utf-8";
+        await context.Response.WriteAsync("Open the full invitation link to send a video.");
+    }
+
+    bool MatchesInvite(string? supplied) => supplied is not null &&
         CryptographicOperations.FixedTimeEquals(expectedCode, SHA256.HashData(Encoding.UTF8.GetBytes(supplied)));
-}
+});
 
 app.UseRouting();
 app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapRazorPages();
 app.Run();

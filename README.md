@@ -21,6 +21,21 @@ The app creates two editable text files in its data directory. Locally that’s 
 
 Save the file and refresh the page to see the change. The app preserves your edits across restarts and deployments.
 
+## View received videos
+
+To enable the admin page on the server, generate a password with `openssl rand -hex 24` and put it in the project's existing `.env` file as `ADMIN_PASSWORD`. Use a separate password from `INVITE_CODE`. After updating the project source, run `docker compose up -d --build` from `/opt/kim-greetings` and open [the admin page](https://kim.fu87.app/admin).
+
+The admin page lists the newest submissions first, with the sender, original filename, upload time, and size. You can watch or download a clip from the list. Upload times display in the browser’s local time zone, with UTC also available on the timestamp. Leaving `ADMIN_PASSWORD` empty disables the admin page.
+
+To try it locally, set the password before starting the app.
+
+```powershell
+$env:Greeting__AdminPassword = Read-Host 'Local admin password' -MaskInput
+dotnet run --urls http://127.0.0.1:8147
+```
+
+Then open [the local admin page](http://127.0.0.1:8147/admin).
+
 ## Deploy to kim.fu87.app
 
 These commands assume Docker Compose, Nginx, and Certbot are installed on Ubuntu. The application uses .NET 10 and Dapper with SQLite. Docker starts a single application container.
@@ -44,7 +59,7 @@ These commands assume Docker Compose, Nginx, and Certbot are installed on Ubuntu
    nano .env
    ```
 
-   Paste the generated code as `INVITE_CODE`. Set `DATA_DIR` to a dedicated private directory on the storage volume you want to use. Set `DEADLINE_TEXT` if you’d like a date displayed on the form, for example `DEADLINE_TEXT="Sunday, December 13"`. The date is display text. Use `ACCEPT_UPLOADS` to close the form when you’re ready.
+   Paste the generated code as `INVITE_CODE`. To enable the admin page, generate a separate value for `ADMIN_PASSWORD`. Set `DATA_DIR` to a dedicated private directory on the storage volume you want to use. Set `DEADLINE_TEXT` if you’d like a date displayed on the form, for example `DEADLINE_TEXT="Sunday, December 13"`. The date is display text. Use `ACCEPT_UPLOADS` to close the form when you’re ready.
 
 3. Create the data directory and start the container. If you changed `DATA_DIR`, substitute your path in the first command.
 
