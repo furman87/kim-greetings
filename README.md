@@ -1,0 +1,91 @@
+# A video for Kim
+
+A phone-friendly ASP.NET Core Razor Pages site for collecting short greetings. Each clip stays on the server’s disk. SQLite records the sender’s exact name, when the upload completed in UTC, the original filename, the stored filename, and the file size. The site accepts MP4, MOV, and M4V clips up to 250 MB.
+
+## Run locally
+
+Install the .NET 10 SDK, then run this from the project directory.
+
+```powershell
+dotnet run --urls http://127.0.0.1:8147
+```
+
+Open [the local site](http://127.0.0.1:8147). Local submissions are saved in the ignored `data` directory. A local run accepts uploads without an invitation code by default.
+
+## Edit the introduction and sample greeting
+
+The app creates two editable text files in its data directory. Locally that’s `data/`. On the server, look in the directory set as `DATA_DIR` in `.env` (`/var/lib/kim-greetings` by default).
+
+- `intro.txt` contains the paragraph below the main title.
+- `starting-point.txt` uses the first line for the heading and the lines below it for the sample script.
+
+Save the file and refresh the page to see the change. The app preserves your edits across restarts and deployments.
+
+## Deploy to kim.fu87.app
+
+These commands assume Docker Compose, Nginx, and Certbot are installed on Ubuntu. The application uses .NET 10 and Dapper with SQLite. Docker starts a single application container.
+
+1. Put the source in a GitHub repository and clone it to the server. Replace `OWNER/REPO` with the repository you created.
+
+   ```bash
+   sudo mkdir -p /opt/kim-greetings
+   sudo chown "$USER":"$USER" /opt/kim-greetings
+   git clone git@github.com:OWNER/REPO.git /opt/kim-greetings
+   cd /opt/kim-greetings
+   ```
+
+2. Check that port 8147 is available. If the command lists a listener, use a different free port in both `.env` and the Nginx server block.
+
+   ```bash
+   sudo ss -ltn 'sport = :8147'
+   cp .env.example .env
+   chmod 600 .env
+   openssl rand -hex 24
+   nano .env
+   ```
+
+   Paste the generated code as `INVITE_CODE`. Set `DATA_DIR` to a dedicated private directory on the storage volume you want to use. Set `DEADLINE_TEXT` if you’d like a date displayed on the form, for example `DEADLINE_TEXT="Sunday, December 13"`. The date is display text. Use `ACCEPT_UPLOADS` to close the form when you’re ready.
+
+3. Create the data directory and start the container. If you changed `DATA_DIR`, substitute your path in the first command.
+
+   ```bash
+   sudo install -d -m 0700 -o 1654 -g 1654 /var/lib/kim-greetings
+   docker compose config --quiet
+   docker compose up -d --build
+   docker compose ps
+   ```
+
+4. Point DNS for `kim.fu87.app` to the Ubuntu server and install this site’s Nginx configuration. If the site already has an Nginx configuration, review it before installing this block.
+
+   ```bash
+   sudo cp -n deploy/nginx/kim.fu87.app.conf /etc/nginx/sites-available/kim.fu87.app
+   sudo ln -s /etc/nginx/sites-available/kim.fu87.app /etc/nginx/sites-enabled/kim.fu87.app
+   sudo nginx -t
+   sudo systemctl reload nginx
+   sudo certbot --nginx -d kim.fu87.app --redirect
+   ```
+
+5. Open `https://kim.fu87.app/?invite=YOUR_CODE` on a phone. Upload a short test clip and check that it appears in the server’s `uploads` directory. Share that full invitation URL with friends. With an invitation code set, opening just the domain in a fresh browser returns a prompt to use the full link. If a CDN sits in front of Nginx, check its upload limit or configure the DNS record to connect directly to Nginx.
+
+## Retrieve the clips
+
+From the server, use the private directory configured as `DATA_DIR`. The files in `uploads` include a UTC timestamp and sender name in their filenames so you can identify them when you copy them for editing. The columns below show the complete attribution. If SQLite’s command-line tool is installed, run this with your chosen data path.
+
+```bash
+sudo sqlite3 -readonly -header -column /var/lib/kim-greetings/greetings.sqlite3 \
+  'SELECT sender_name, received_at_utc, stored_filename, original_filename
+   FROM uploads ORDER BY received_at_utc;'
+```
+
+When you’re done collecting clips, change `ACCEPT_UPLOADS=false` in `.env` and run `docker compose up -d`. To rotate the share link, change `INVITE_CODE` and run the same command. Back up the data directory with the app stopped if you need a consistent snapshot of the database and clips.
+
+## Update and troubleshoot
+
+```bash
+cd /opt/kim-greetings
+git pull --ff-only
+docker compose up -d --build
+docker compose ps
+docker compose logs --tail=100 app
+sudo nginx -t
+```

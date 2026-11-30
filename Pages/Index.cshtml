@@ -1,0 +1,80 @@
+@page
+@model IndexModel
+@{
+    var name = Model.Greeting.RecipientName;
+    var startingPoint = Model.StartingPoint;
+}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>A video for @name</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
+    <script src="~/js/upload.js" asp-append-version="true" defer></script>
+</head>
+<body>
+    <main class="layout">
+        <section class="intro" aria-labelledby="page-title">
+            <h1 id="page-title">A video for <em>@name</em></h1>
+            <p class="lede">@Model.Intro</p>
+
+            <div class="prompt">
+                <h2>@startingPoint.Heading</h2>
+                <p>@startingPoint.Script</p>
+            </div>
+        </section>
+
+        <section class="card" aria-labelledby="upload-title">
+            @if (Model.Received)
+            {
+                <div>
+                    <h2 id="upload-title">Video received!</h2>
+                    <p>Thanks for sending @name a little love.</p>
+                    <a class="again" href="/">Send another video</a>
+                </div>
+            }
+            else if (!Model.Greeting.AcceptUploads)
+            {
+                <h2 id="upload-title">Submissions are closed</h2>
+                <p>Thanks to everyone who sent a video for @name.</p>
+            }
+            else
+            {
+                <div id="upload-content">
+                    <h2 id="upload-title">Send your greeting</h2>
+                    <p class="recording-tip">Record about 20–30 seconds with your phone’s camera. If you can, hold your phone sideways and find a quiet spot.</p>
+                    @if (!string.IsNullOrWhiteSpace(Model.Greeting.DeadlineText))
+                    {
+                        <p class="deadline">Please send your video by <strong>@Model.Greeting.DeadlineText</strong>.</p>
+                    }
+
+                    <form method="post" enctype="multipart/form-data" asp-page="/Index" id="greeting-form">
+                        <input type="hidden" asp-for="SubmissionId">
+                        <label asp-for="Sender">Your name</label>
+                        <input asp-for="Sender" autocomplete="name" maxlength="100" required placeholder="First and last name">
+
+                        <label asp-for="Video">Your video</label>
+                        <input asp-for="Video" type="file" accept="video/*,.mp4,.mov,.m4v" required
+                               aria-describedby="video-help" data-max-bytes="@Kim.UploadStore.FileLimit">
+                        <span class="hint" id="video-help">MP4, MOV, or M4V up to 250 MB</span>
+
+                        <p id="upload-error" class="error" role="alert" hidden="@(Model.ErrorMessage is null)">@Model.ErrorMessage</p>
+                        <div class="progress-wrap" id="upload-progress" hidden>
+                            <progress id="progress-bar" max="100" aria-label="Video upload progress"></progress>
+                            <span id="progress-label" role="status"></span>
+                        </div>
+                        <button id="submit-button" type="submit">Upload video</button>
+                    </form>
+                    <p class="sharing">We’ll include your clip in a video for @name and share it with her on YouTube.</p>
+                </div>
+                <div id="upload-success" hidden>
+                    <h2 id="success-title" tabindex="-1">Video received!</h2>
+                    <p>Thanks for sending @name a little love.</p>
+                    <a class="again" href="/">Send another video</a>
+                </div>
+            }
+        </section>
+    </main>
+</body>
+</html>

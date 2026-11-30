@@ -1,0 +1,200 @@
+:root {
+    color-scheme: light;
+    font-family: system-ui, sans-serif;
+    color: #2e2621;
+    background: #f7f2ea;
+    --ink: #2e2621;
+    --muted: #64564d;
+    --accent: #803c35;
+    --line: #d9ccc0;
+    --paper: #fffcf7;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body { margin: 0; }
+
+.layout {
+    width: min(70rem, calc(100% - 3.5rem));
+    margin: 0 auto;
+    padding: clamp(3rem, 10vh, 8rem) 0 3rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, .9fr);
+    gap: clamp(2.5rem, 7vw, 7rem);
+    align-items: start;
+}
+
+h1, h2, p { margin: 0; }
+
+h1, .card h2 {
+    font-family: Georgia, serif;
+    font-weight: 400;
+}
+
+h1 {
+    font-size: clamp(3.5rem, 7.2vw, 7.25rem);
+    line-height: .98;
+    letter-spacing: -.065em;
+    overflow-wrap: anywhere;
+}
+
+h1 em {
+    color: var(--accent);
+    display: block;
+}
+
+.lede {
+    max-width: 34ch;
+    color: var(--muted);
+    font-size: clamp(1.04rem, 2vw, 1.19rem);
+    line-height: 1.65;
+    margin-top: 1.5rem;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.prompt {
+    max-width: 34rem;
+    margin-top: 2rem;
+    padding: 1.25rem 1.4rem;
+    border-left: .2rem solid #b16f64;
+    background: #f2e4db;
+    border-radius: 0 .6rem .6rem 0;
+}
+
+.prompt h2 { font-size: .95rem; overflow-wrap: anywhere; }
+
+.prompt p {
+    font: 1.08rem/1.55 Georgia, serif;
+    margin-top: .55rem;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.card {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    box-shadow: 0 .75rem 2.5rem #492b1810;
+    padding: clamp(1.25rem, 4vw, 2.25rem);
+    min-width: 0;
+}
+
+.card h2 {
+    font-size: clamp(1.85rem, 3.6vw, 2.5rem);
+    line-height: 1.1;
+    letter-spacing: -.04em;
+}
+
+.card p { line-height: 1.55; }
+
+.card h2 + p, .deadline {
+    color: var(--muted);
+    margin-top: .8rem;
+}
+
+form {
+    display: flex;
+    flex-direction: column;
+    margin-top: 1.65rem;
+}
+
+label {
+    font-size: .94rem;
+    font-weight: 650;
+    margin-bottom: .45rem;
+}
+
+input:not([type=hidden]) {
+    width: 100%;
+    min-height: 3.1rem;
+    font: inherit;
+    color: var(--ink);
+    border: 1px solid #9f8c7e;
+    border-radius: .55rem;
+    background: #fff;
+}
+
+input[type=text] { padding: .66rem .8rem; margin-bottom: 1.2rem; }
+
+input[type=file] {
+    padding: .35rem;
+    overflow: hidden;
+}
+
+input[type=file]::file-selector-button {
+    margin-inline-end: .65rem;
+    padding: .55rem .75rem;
+    font: inherit;
+    color: var(--accent);
+    background: #f6e8df;
+    border: 0;
+    border-radius: .35rem;
+    cursor: pointer;
+}
+
+.hint, .sharing {
+    color: var(--muted);
+    font-size: .86rem;
+}
+
+.hint { margin-top: .45rem; }
+.sharing { margin-top: 1.05rem; }
+
+button {
+    width: 100%;
+    border: 0;
+    border-radius: .55rem;
+    background: var(--accent);
+    color: #fff;
+    font: inherit;
+    font-weight: 650;
+    min-height: 3.15rem;
+    margin-top: 1.3rem;
+    cursor: pointer;
+}
+
+button:hover { background: #6b302b; }
+button:disabled { opacity: .72; cursor: wait; }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.error {
+    color: #922e25;
+    font-size: .93rem;
+    margin-top: .85rem;
+}
+
+.progress-wrap {
+    display: grid;
+    gap: .3rem;
+    margin-top: .85rem;
+    color: var(--muted);
+    font-size: .9rem;
+}
+
+progress { width: 100%; accent-color: var(--accent); }
+[hidden] { display: none !important; }
+
+.again {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    margin-top: .75rem;
+    color: var(--accent);
+    text-underline-offset: .2em;
+}
+
+@media (max-width: 47rem) {
+    .layout {
+        grid-template-columns: minmax(0, 1fr);
+        width: min(34rem, calc(100% - 2rem));
+        gap: 1.5rem;
+        padding-top: 2.25rem;
+    }
+
+    h1 { font-size: clamp(2.55rem, 10.5vw, 4.85rem); }
+    h1 em { display: inline; }
+    .lede { margin-top: 1rem; }
+    .prompt { margin-top: 1.2rem; padding: .9rem 1rem; }
+}
