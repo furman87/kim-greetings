@@ -7,6 +7,8 @@ if (form) {
     const progress = document.querySelector('#upload-progress');
     const bar = document.querySelector('#progress-bar');
     const label = document.querySelector('#progress-label');
+    const maxBytes = Number(video.dataset.maxBytes);
+    const uploadSizeError = video.dataset.uploadSizeError;
 
     function showError(message) {
         progress.hidden = true;
@@ -27,8 +29,8 @@ if (form) {
         }
 
         const file = video.files[0];
-        if (file.size > Number(video.dataset.maxBytes)) {
-            showError('This clip is over 250 MB. Try trimming it on your phone, then select it again.');
+        if (file.size > maxBytes) {
+            showError(uploadSizeError);
             return;
         }
 
@@ -60,7 +62,7 @@ if (form) {
             const messages = {
                 400: 'The form expired. Refresh this page, then choose your video and try again.',
                 404: 'Open the invitation link again before uploading.',
-                413: 'This clip is too large. Try trimming it on your phone, then select it again.',
+                413: uploadSizeError,
                 429: 'Several friends are uploading right now. Give it a moment and try again.'
             };
             showError(upload.response?.error || messages[upload.status] || 'Your video couldn’t be saved. Please try again.');

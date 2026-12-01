@@ -56,8 +56,9 @@
 
                         <label asp-for="Video">Your video</label>
                         <input asp-for="Video" type="file" accept="video/*,.mp4,.mov,.m4v" required
-                               aria-describedby="video-help" data-max-bytes="@Kim.UploadStore.FileLimit">
-                        <span class="hint" id="video-help">MP4, MOV, or M4V up to 250 MB</span>
+                               aria-describedby="video-help" data-max-bytes="@Model.Greeting.MaxUploadBytes"
+                               data-upload-size-error="@Model.UploadSizeError">
+                        <span class="hint" id="video-help">MP4, MOV, or M4V up to @Model.Greeting.MaxUploadMb MB</span>
 
                         <p id="upload-error" class="error" role="alert" hidden="@(Model.ErrorMessage is null)">@Model.ErrorMessage</p>
                         <div class="progress-wrap" id="upload-progress" hidden>

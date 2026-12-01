@@ -1,11 +1,12 @@
 @page "/admin/sign-in"
 @model Kim.Pages.Admin.SignInModel
+@inject Kim.GreetingSettings Greeting
 <!doctype html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Admin sign-in · A video for Kim</title>
+    <title>Admin sign-in · A video for @Greeting.RecipientName</title>
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
     <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true">
 </head>

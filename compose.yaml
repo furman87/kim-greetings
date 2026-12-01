@@ -4,12 +4,13 @@ services:
     restart: unless-stopped
     environment:
       ASPNETCORE_ENVIRONMENT: Production
-      Greeting__RecipientName: Kim
+      Greeting__RecipientName: "${RECIPIENT_NAME:-Kim}"
       Greeting__DataDirectory: /data
       Greeting__InviteCode: "${INVITE_CODE:-}"
       Greeting__AdminPassword: "${ADMIN_PASSWORD:-}"
       Greeting__DeadlineText: "${DEADLINE_TEXT:-}"
       Greeting__AcceptUploads: "${ACCEPT_UPLOADS:-true}"
+      Greeting__MaxUploadMb: "${MAX_UPLOAD_MB:-250}"
     ports:
       - "127.0.0.1:${HOST_PORT:-8147}:8080"
     volumes:

@@ -1,12 +1,13 @@
 @page "/admin"
 @using System.Globalization
 @model Kim.Pages.Admin.IndexModel
+@inject Kim.GreetingSettings Greeting
 <!doctype html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Video submissions · A video for Kim</title>
+    <title>Video submissions · A video for @Greeting.RecipientName</title>
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
     <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true">
     <script src="~/js/admin.js" asp-append-version="true" defer></script>

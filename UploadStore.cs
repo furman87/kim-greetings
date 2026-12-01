@@ -15,9 +15,6 @@ public sealed record VideoSubmission(
 
 public sealed class UploadStore(string dataDirectory, ILogger<UploadStore> logger)
 {
-    public const long FileLimit = 250L * 1024 * 1024;
-    public const long RequestLimit = 256L * 1024 * 1024;
-
     private const string SelectSubmissions = """
         SELECT uploads.id AS Id, sender_name AS SenderName, received_at_utc AS ReceivedAtUtc,
                original_filename AS OriginalFilename, stored_filename AS StoredFilename, size_bytes AS SizeBytes,

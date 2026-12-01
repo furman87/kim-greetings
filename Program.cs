@@ -11,6 +11,13 @@ var builder = WebApplication.CreateBuilder(args);
 // The invitation code is part of the URL before the browser receives its cookie.
 builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
 var greeting = builder.Configuration.GetSection("Greeting").Get<GreetingSettings>() ?? new();
+if (greeting.MaxUploadMb <= 0)
+{
+    throw new InvalidOperationException("Greeting:MaxUploadMb (MAX_UPLOAD_MB in Compose) must be a positive whole number.");
+}
+
+// Leave room for the multipart form fields and headers in addition to the file.
+var requestLimit = greeting.MaxUploadBytes + 6 * 1024L * 1024;
 var adminCredentials = new AdminCredentials(greeting.AdminPassword);
 var dataDirectory = Path.GetFullPath(greeting.DataDirectory, builder.Environment.ContentRootPath);
 if (Environment.GetEnvironmentVariable("ASPNETCORE_TEMP") is { Length: > 0 } tempDirectory)
@@ -18,8 +25,8 @@ if (Environment.GetEnvironmentVariable("ASPNETCORE_TEMP") is { Length: > 0 } tem
     Directory.CreateDirectory(tempDirectory);
 }
 
-builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = UploadStore.RequestLimit);
-builder.Services.Configure<FormOptions>(options => options.MultipartBodyLengthLimit = UploadStore.RequestLimit);
+builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = requestLimit);
+builder.Services.Configure<FormOptions>(options => options.MultipartBodyLengthLimit = requestLimit);
 builder.Services.AddDataProtection()
     .SetApplicationName("KimGreetings")
     .PersistKeysToFileSystem(Directory.CreateDirectory(Path.Combine(dataDirectory, "keys")));

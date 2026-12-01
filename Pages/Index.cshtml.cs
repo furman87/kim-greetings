@@ -11,6 +11,7 @@ public sealed class IndexModel(
     public GreetingSettings Greeting { get; } = greeting;
     public bool Received { get; private set; }
     public string? ErrorMessage { get; private set; }
+    public string UploadSizeError => $"This clip is over {Greeting.MaxUploadMb} MB. Try trimming it on your phone, then select it again.";
     public string Intro => greetingCopy.ReadIntro();
     public StartingPoint StartingPoint => greetingCopy.ReadStartingPoint();
 
@@ -43,10 +44,9 @@ public sealed class IndexModel(
             return Error("Choose one video to upload.");
         }
 
-        if (Video.Length > UploadStore.FileLimit)
+        if (Video.Length > Greeting.MaxUploadBytes)
         {
-            return Error("This clip is over 250 MB. Try trimming it on your phone, then select it again.",
-                StatusCodes.Status413PayloadTooLarge);
+            return Error(UploadSizeError, StatusCodes.Status413PayloadTooLarge);
         }
 
         if (SubmissionId == Guid.Empty)
