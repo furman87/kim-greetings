@@ -23,6 +23,11 @@
             </form>
         </header>
 
+        @if (TempData["VideoDeleted"] is true)
+        {
+            <p class="admin-notice" role="status">Video deleted.</p>
+        }
+
         @if (Model.Preview is { } preview)
         {
             <section id="preview" class="card player" aria-labelledby="preview-title">
@@ -38,6 +43,10 @@
                     <p>If the clip doesn’t play in your browser, you can download it.</p>
                     <a asp-page="/Admin/Index" asp-page-handler="Video" asp-route-id="@preview.Id"
                        asp-route-download="true" class="secondary-action">Download video</a>
+                }
+                else if (preview.IsDeletionPending)
+                {
+                    <p>Deletion is pending for this video.</p>
                 }
                 else
                 {
@@ -63,6 +72,10 @@
                         <div class="clip-identity">
                             <h2>@submission.SenderName</h2>
                             <p>@submission.OriginalFilename</p>
+                            @if (submission.IsDeletionPending)
+                            {
+                                <p>Deletion pending</p>
+                            }
                         </div>
                         <dl>
                             <div>
@@ -78,10 +91,17 @@
                             </div>
                         </dl>
                         <div class="clip-actions">
-                            <a asp-page="/Admin/Index" asp-route-watch="@submission.Id" asp-fragment="preview"
-                               aria-label="Watch video from @submission.SenderName" class="secondary-action">Watch</a>
-                            <a asp-page="/Admin/Index" asp-page-handler="Video" asp-route-id="@submission.Id" asp-route-download="true"
-                               aria-label="Download video from @submission.SenderName" class="secondary-action">Download</a>
+                            @if (!submission.IsDeletionPending)
+                            {
+                                <a asp-page="/Admin/Index" asp-route-watch="@submission.Id" asp-fragment="preview"
+                                   aria-label="Watch video from @submission.SenderName" class="secondary-action">Watch</a>
+                                <a asp-page="/Admin/Index" asp-page-handler="Video" asp-route-id="@submission.Id" asp-route-download="true"
+                                   aria-label="Download video from @submission.SenderName" class="secondary-action">Download</a>
+                            }
+                            <a asp-page="/Admin/Delete" asp-route-id="@submission.Id"
+                               aria-label="Delete video from @submission.SenderName" class="secondary-action danger-action">
+                                @(submission.IsDeletionPending ? "Retry delete" : "Delete")
+                            </a>
                         </div>
                     </li>
                 }

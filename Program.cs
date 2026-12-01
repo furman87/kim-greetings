@@ -26,7 +26,8 @@ builder.Services.AddDataProtection()
 builder.Services.AddRazorPages();
 builder.Services.AddSingleton(greeting);
 builder.Services.AddSingleton(adminCredentials);
-builder.Services.AddSingleton(new UploadStore(dataDirectory));
+builder.Services.AddSingleton(services => new UploadStore(
+    dataDirectory, services.GetRequiredService<ILogger<UploadStore>>()));
 builder.Services.AddSingleton(services => new GreetingCopy(
     dataDirectory, greeting.RecipientName, services.GetRequiredService<ILogger<GreetingCopy>>()));
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)

@@ -1,14 +1,18 @@
 .admin,
-.admin-login {
+.admin-login,
+.admin-confirmation {
     width: min(68rem, calc(100% - 2rem));
     margin: clamp(2rem, 7vw, 5rem) auto 3rem;
 }
 
 .admin-login { max-width: 29rem; }
+.admin-confirmation { max-width: 34rem; }
 .admin-login > p, .admin-header p { margin-top: .7rem; color: var(--muted); }
 .admin-login input { padding: .66rem .8rem; }
+.admin-confirmation > p { margin-top: .8rem; overflow-wrap: anywhere; }
+.admin-confirmation input[type=text] { margin-bottom: 0; }
 
-.admin h1, .admin-login h1 {
+.admin h1, .admin-login h1, .admin-confirmation h1 {
     font-size: clamp(2.4rem, 6vw, 4.2rem);
     letter-spacing: -.055em;
 }
@@ -45,6 +49,17 @@
 }
 
 .secondary-action:hover { background: #f2e4db; }
+.danger-action { color: #9e332b; }
+.confirmation-actions { display: flex; flex-wrap: wrap; gap: .55rem; margin-top: 1.35rem; }
+.confirmation-actions button { width: auto; margin: 0; padding: .5rem 1rem; }
+.admin-notice {
+    margin-bottom: 1rem;
+    padding: .7rem 1rem;
+    border: 1px solid #a4b39a;
+    border-radius: .55rem;
+    background: #edf2e8;
+    color: #33492c;
+}
 .empty { margin-top: 1rem; }
 .player { margin-bottom: 1.4rem; }
 .player h2 { overflow-wrap: anywhere; }

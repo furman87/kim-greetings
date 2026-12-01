@@ -27,6 +27,8 @@ To enable the admin page on the server, generate a password with `openssl rand -
 
 The admin page lists the newest submissions first, with the sender, original filename, upload time, and size. You can watch or download a clip from the list. Upload times display in the browser’s local time zone, with UTC also available on the timestamp. Leaving `ADMIN_PASSWORD` empty disables the admin page.
 
+Choose **Delete** next to a video to review its sender and filename. Type `DELETE` in all caps and select **Delete video** to permanently remove the file and its submission.
+
 To try it locally, set the password before starting the app.
 
 ```powershell

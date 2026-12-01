@@ -6,26 +6,31 @@ using Microsoft.Data.Sqlite;
 namespace Kim;
 
 public sealed record VideoSubmission(
-    string Id, string SenderName, string ReceivedAtUtc, string OriginalFilename, string StoredFilename, long SizeBytes)
+    string Id, string SenderName, string ReceivedAtUtc, string OriginalFilename, string StoredFilename,
+    long SizeBytes, string? PendingDeletionId)
 {
     public DateTimeOffset ReceivedAt => DateTimeOffset.Parse(ReceivedAtUtc, CultureInfo.InvariantCulture);
+    public bool IsDeletionPending => PendingDeletionId is not null;
 }
 
-public sealed class UploadStore(string dataDirectory)
+public sealed class UploadStore(string dataDirectory, ILogger<UploadStore> logger)
 {
     public const long FileLimit = 250L * 1024 * 1024;
     public const long RequestLimit = 256L * 1024 * 1024;
 
     private const string SelectSubmissions = """
-        SELECT id AS Id, sender_name AS SenderName, received_at_utc AS ReceivedAtUtc,
-               original_filename AS OriginalFilename, stored_filename AS StoredFilename, size_bytes AS SizeBytes
+        SELECT uploads.id AS Id, sender_name AS SenderName, received_at_utc AS ReceivedAtUtc,
+               original_filename AS OriginalFilename, stored_filename AS StoredFilename, size_bytes AS SizeBytes,
+               upload_deletions.id AS PendingDeletionId
         FROM uploads
+        LEFT JOIN upload_deletions ON upload_deletions.id = uploads.id
         """;
 
     private readonly string _uploadDirectory = Path.Combine(dataDirectory, "uploads");
     private readonly string _connectionString = new SqliteConnectionStringBuilder
     {
-        DataSource = Path.Combine(dataDirectory, "greetings.sqlite3")
+        DataSource = Path.Combine(dataDirectory, "greetings.sqlite3"),
+        ForeignKeys = true
     }.ToString();
 
     public async Task InitializeAsync()
@@ -42,14 +47,31 @@ public sealed class UploadStore(string dataDirectory)
                 stored_filename TEXT NOT NULL UNIQUE,
                 size_bytes INTEGER NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS upload_deletions (
+                id TEXT PRIMARY KEY NOT NULL REFERENCES uploads(id) ON DELETE CASCADE
+            );
             """);
+
+        var pending = await connection.QueryAsync<VideoSubmission>(
+            SelectSubmissions + " WHERE upload_deletions.id IS NOT NULL");
+        foreach (var submission in pending)
+        {
+            try
+            {
+                await CompleteDeletionAsync(connection, submission);
+            }
+            catch (Exception exception) when (exception is IOException or SqliteException or UnauthorizedAccessException)
+            {
+                logger.LogWarning(exception, "Could not resume deletion of submission {SubmissionId}", submission.Id);
+            }
+        }
     }
 
     public async Task<IReadOnlyList<VideoSubmission>> ListAsync(CancellationToken cancellationToken)
     {
         using var connection = new SqliteConnection(_connectionString);
         var submissions = await connection.QueryAsync<VideoSubmission>(new CommandDefinition(
-            SelectSubmissions + " ORDER BY received_at_utc DESC, id DESC", cancellationToken: cancellationToken));
+            SelectSubmissions + " ORDER BY received_at_utc DESC, uploads.id DESC", cancellationToken: cancellationToken));
         return submissions.AsList();
     }
 
@@ -57,10 +79,44 @@ public sealed class UploadStore(string dataDirectory)
     {
         using var connection = new SqliteConnection(_connectionString);
         return await connection.QuerySingleOrDefaultAsync<VideoSubmission>(new CommandDefinition(
-            SelectSubmissions + " WHERE id = @Id", new { Id = id.ToString("N") }, cancellationToken: cancellationToken));
+            SelectSubmissions + " WHERE uploads.id = @Id", new { Id = id.ToString("N") }, cancellationToken: cancellationToken));
     }
 
     public string? FindVideoFile(VideoSubmission submission)
+    {
+        if (submission.IsDeletionPending)
+        {
+            return null;
+        }
+
+        var path = GetVideoPath(submission);
+        return File.Exists(path) ? path : null;
+    }
+
+    public async Task DeleteAsync(VideoSubmission submission, CancellationToken cancellationToken)
+    {
+        using var connection = new SqliteConnection(_connectionString);
+
+        // Persist the confirmed deletion before touching the file so an interrupted request can be retried.
+        await connection.ExecuteAsync(new CommandDefinition("""
+            INSERT INTO upload_deletions (id)
+            SELECT id FROM uploads WHERE id = @Id AND stored_filename = @StoredFilename
+            ON CONFLICT (id) DO NOTHING
+            """, new { submission.Id, submission.StoredFilename }, cancellationToken: cancellationToken));
+
+        await CompleteDeletionAsync(connection, submission);
+    }
+
+    private async Task CompleteDeletionAsync(SqliteConnection connection, VideoSubmission submission)
+    {
+        var path = GetVideoPath(submission) ?? throw new IOException("The stored video filename is invalid.");
+        File.Delete(path);
+        await connection.ExecuteAsync(
+            "DELETE FROM uploads WHERE id = @Id AND stored_filename = @StoredFilename",
+            new { submission.Id, submission.StoredFilename });
+    }
+
+    private string? GetVideoPath(VideoSubmission submission)
     {
         var name = submission.StoredFilename;
         if (string.IsNullOrEmpty(name) || name != Path.GetFileName(name))
@@ -68,8 +124,7 @@ public sealed class UploadStore(string dataDirectory)
             return null;
         }
 
-        var path = Path.Combine(_uploadDirectory, name);
-        return File.Exists(path) ? path : null;
+        return Path.Combine(_uploadDirectory, name);
     }
 
     public static async Task<bool> IsSupportedVideoAsync(IFormFile video, string extension, CancellationToken cancellationToken)

@@ -1,0 +1,37 @@
+@page "/admin/delete/{id:guid}"
+@model Kim.Pages.Admin.DeleteModel
+@{
+    var submission = Model.Submission!;
+}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Delete video · A video for Kim</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true">
+</head>
+<body>
+    <main class="admin-confirmation card">
+        <h1>Delete this video?</h1>
+        <p><strong>@submission.SenderName</strong> submitted <strong>@submission.OriginalFilename</strong>.</p>
+        <p id="delete-instructions">This permanently removes the video and its submission from the site. Type <strong>DELETE</strong> in all caps to confirm.</p>
+
+        <form method="post" asp-page="/Admin/Delete" asp-route-id="@submission.Id">
+            <input name="storedFilename" type="hidden" value="@submission.StoredFilename">
+            <label for="confirmation">Confirmation</label>
+            <input id="confirmation" name="confirmation" type="text" required pattern="DELETE" title="Type DELETE in all caps"
+                   autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="delete-instructions">
+            @if (Model.ErrorMessage is { } error)
+            {
+                <p class="error" role="alert">@error</p>
+            }
+            <div class="confirmation-actions">
+                <a asp-page="/Admin/Index" class="secondary-action">Cancel</a>
+                <button type="submit">Delete video</button>
+            </div>
+        </form>
+    </main>
+</body>
+</html>
